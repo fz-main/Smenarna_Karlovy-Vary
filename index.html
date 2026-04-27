@@ -1,1 +1,630 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smenarna | Karlovy Vary | směna valut</title>
+  <!-- Google Fonts + Font Awesome 6 -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Leaflet for perfect map integration (no overflow) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: #0c0b13;
+      color: #f0f0f0;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* ---------- MEGA INTRO ANIMATION (splash + particle vibe) ---------- */
+    .intro-splash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 30% 10%, #0a0a1a, #020202);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.2rem;
+      transition: opacity 0.9s cubic-bezier(0.2, 0.9, 0.4, 1.1), visibility 0s 1.1s;
+      backdrop-filter: blur(3px);
+    }
+
+    .intro-splash.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .currency-wrapper {
+      display: flex;
+      gap: 25px;
+      font-size: 4rem;
+      font-weight: 800;
+      background: rgba(255,255,240,0.05);
+      padding: 20px 35px;
+      border-radius: 120px;
+      backdrop-filter: blur(8px);
+      animation: floatMoney 1.6s ease-in-out infinite alternate;
+    }
+
+    .currency-wrapper i {
+      filter: drop-shadow(0 0 12px #f5b042);
+      transition: 0.2s;
+    }
+
+    @keyframes floatMoney {
+      0% { transform: translateY(0px) scale(0.98); }
+      100% { transform: translateY(-20px) scale(1.02); }
+    }
+
+    .splash-title {
+      font-size: 2.7rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(145deg, #FFD966, #FFB347);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: glowPulse 1.5s infinite;
+    }
+
+    @keyframes glowPulse {
+      0% { text-shadow: 0 0 0px #ffb347; opacity: 0.9; }
+      100% { text-shadow: 0 0 12px #ffb347; opacity: 1; }
+    }
+
+    .splash-sub {
+      font-size: 1rem;
+      font-weight: 400;
+      letter-spacing: 2px;
+      color: #cdcddd;
+    }
+
+    /* main site init */
+    .main-site {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 1s ease 0.2s, transform 0.9s cubic-bezier(0.2, 0.9, 0.4, 1.2);
+    }
+
+    .main-site.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* navbar glass */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(8, 8, 16, 0.8);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 190, 80, 0.3);
+      padding: 1rem 0;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    .nav-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(115deg, #FFCD7E, #FF9933);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lang-switch {
+      display: flex;
+      gap: 8px;
+      background: rgba(20, 20, 30, 0.7);
+      padding: 6px 14px;
+      border-radius: 60px;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: #ddd;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .lang-btn.active {
+      background: #f7901e;
+      color: #0a0a0a;
+      box-shadow: 0 0 6px #ffb347;
+    }
+
+    /* hero */
+    .hero {
+      background: linear-gradient(125deg, #04040c 0%, #191e2a 100%);
+      position: relative;
+      padding: 70px 0 90px;
+    }
+
+    .hero::after {
+      content: "💶💷💴";
+      font-size: 160px;
+      opacity: 0.04;
+      position: absolute;
+      bottom: 0;
+      right: 20px;
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .hero-content {
+      flex: 1.2;
+    }
+
+    .hero-badge {
+      background: rgba(255, 160, 60, 0.15);
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 40px;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 20px;
+    }
+
+    .text-glow {
+      color: #ffb347;
+    }
+
+    .cta-btn {
+      background: linear-gradient(95deg, #f79d1c, #e55d0f);
+      padding: 14px 32px;
+      border-radius: 44px;
+      font-weight: 600;
+      display: inline-block;
+      margin-top: 30px;
+      transition: 0.2s;
+      box-shadow: 0 8px 18px rgba(245, 125, 40, 0.3);
+      text-decoration: none;
+      color: white;
+    }
+
+    .cta-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 12px 22px rgba(255, 100, 0, 0.5);
+    }
+
+    /* cards */
+    .section-title {
+      font-size: 2.3rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .section-subhead {
+      color: #b9b9d0;
+      margin-bottom: 3rem;
+    }
+
+    .grid-3, .services-grid, .assort-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 30px;
+      margin: 40px 0 20px;
+    }
+
+    .card-modern {
+      background: rgba(22, 24, 36, 0.65);
+      backdrop-filter: blur(6px);
+      border-radius: 32px;
+      padding: 28px 20px;
+      transition: all 0.3s;
+      border: 1px solid rgba(255, 180, 70, 0.2);
+    }
+
+    .card-modern:hover {
+      transform: translateY(-8px);
+      border-color: #ffae42;
+      background: #1a1c2c;
+    }
+
+    .card-modern i {
+      font-size: 2.7rem;
+      background: linear-gradient(145deg, #fbcb7b, #ff7e2e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 18px;
+    }
+
+    .money-rate {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffb051;
+      margin-top: 12px;
+      display: inline-block;
+    }
+
+    /* map section */
+    .map-wrapper {
+      border-radius: 36px;
+      overflow: hidden;
+      box-shadow: 0 25px 35px -10px black;
+      height: 380px;
+      border: 1px solid rgba(255, 170, 70, 0.5);
+    }
+
+    #exchangeMap {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .contact-footer-card {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      background: #12131e;
+      border-radius: 60px;
+      margin-top: 30px;
+      padding: 20px 30px;
+      gap: 20px;
+    }
+
+    .info-chip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .info-chip i {
+      font-size: 1.7rem;
+      color: #f78b2c;
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px;
+      font-size: 0.75rem;
+      background: #030308;
+      color: #888;
+    }
+
+    @media (max-width: 760px) {
+      h1 { font-size: 2.3rem; }
+      .section-title { font-size: 1.9rem; }
+      .contact-footer-card { flex-direction: column; align-items: center; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MEGA INTRO ANIMATION -->
+<div class="intro-splash" id="introSplash">
+  <div class="currency-wrapper">
+    <i class="fas fa-euro-sign"></i>
+    <i class="fas fa-dollar-sign"></i>
+    <i class="fas fa-pound-sign"></i>
+    <i class="fas fa-ruble-sign"></i>
+  </div>
+  <div class="splash-title">SMENARNA</div>
+  <div class="splash-sub">KARLOVY VARY • KURZY BEZ POPLATKŮ</div>
+</div>
+
+<main class="main-site" id="mainSite">
+
+  <nav class="navbar">
+    <div class="container nav-flex">
+      <div class="logo"><i class="fas fa-exchange-alt" style="margin-right: 8px;"></i> Smenarna</div>
+      <div class="lang-switch" id="langSwitch">
+        <button class="lang-btn active" data-lang="cs">Čeština</button>
+        <button class="lang-btn" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="de">Deutsch</button>
+        <button class="lang-btn" data-lang="ru">Русский</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO (INTRO) -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="hero-badge" data-translate="heroBadge">⭐ ověřená směnárna v centru</div>
+        <h1><span data-translate="heroTitle1">Nejvýhodnější kurz</span><br><span class="text-glow" data-translate="heroTitle2">v Karlových Varech</span></h1>
+        <p data-translate="heroDesc" style="font-size: 1.1rem; max-width: 550px;">Směna valut bez skrytých poplatků. EUR, USD, GBP, RUB, CZK a dalších 20 měn. Rychle, bezpečně a přátelsky.</p>
+        <a href="#mapSection" class="cta-btn" data-translate="heroBtn"><i class="fas fa-map-pin"></i> Navigovat →</a>
+      </div>
+      <div style="flex:0.7; text-align:center;">
+        <i class="fas fa-hand-holding-usd" style="font-size: 7rem; opacity: 0.25; color:#ffb347;"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADVANTAGES -->
+  <section>
+    <div class="container">
+      <h2 class="section-title" data-translate="advTitle">✨ Proč zvolit nás</h2>
+      <div class="section-subhead" data-translate="advSub">Každá transakce je transparentní a okamžitá</div>
+      <div class="grid-3">
+        <div class="card-modern"><i class="fas fa-chart-line"></i><h3 data-translate="adv1Title">Nejlepší kurzy</h3><p data-translate="adv1Desc">Sledujeme mezibankovní trh a nabízíme férové kurzy bez skrytých marží.</p></div>
+        <div class="card-modern"><i class="fas fa-shield-alt"></i><h3 data-translate="adv2Title">100% legální</h3><p data-translate="adv2Desc">Licencovaná směnárna pod dohledem ČNB, veškeré doklady na vyžádání.</p></div>
+        <div class="card-modern"><i class="fas fa-clock"></i><h3 data-translate="adv3Title">Rychlost & pohodlí</h3><p data-translate="adv3Desc">Transakce do 2 minut, žádné komplikace. Otevřeno denně 10–18h.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES (služby) -->
+  <section>
+    <div class="container">
+      <h2 class="section-title" data-translate="servicesMain">💼 Naše služby</h2>
+      <div class="section-subhead" data-translate="servicesSub">Jednoduchá směna 20+ světových měn</div>
+      <div class="services-grid">
+        <div class="card-modern"><i class="fas fa-euro-sign"></i><h3 data-translate="serv1">Valuty & bankovky</h3><p data-translate="serv1Desc">EUR, USD, GBP, CHF, PLN, HUF, RUB a další.</p><span class="money-rate" data-translate="serv1Rate">kurz online dle aktuálního trhu</span></div>
+        <div class="card-modern"><i class="fas fa-arrows-alt-h"></i><h3 data-translate="serv2">Zpětný výkup</h3><p data-translate="serv2Desc">Vykupujeme zbylé zahraniční bankovky za férový kurz.</p></div>
+        <div class="card-modern"><i class="fas fa-passport"></i><h3 data-translate="serv3">VIP směny pro firmy</h3><p data-translate="serv3Desc">Individuální podmínky pro hotely, restaurace a průvodce.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSORTMENT - příklad aktuálních kurzů / sortiment měn -->
+  <section>
+    <div class="container">
+      <h2 class="section-title" data-translate="assortTitle">📊 Kurzovní lístek</h2>
+      <div class="section-subhead" data-translate="assortSub">Aktuální nabídka (příkladové kurzy)</div>
+      <div class="assort-grid">
+        <div class="card-modern"><i class="fas fa-euro-sign"></i><h3>EUR</h3><p data-translate="eurText">Nákup / prodej</p><span class="money-rate">24,60 / 25,20 CZK</span></div>
+        <div class="card-modern"><i class="fas fa-dollar-sign"></i><h3>USD</h3><p data-translate="usdText">nejžádanější měna</p><span class="money-rate">22,50 / 23,10 CZK</span></div>
+        <div class="card-modern"><i class="fas fa-pound-sign"></i><h3>GBP</h3><p data-translate="gbpText">libra šterlinků</p><span class="money-rate">28,90 / 29,70 CZK</span></div>
+        <div class="card-modern"><i class="fas fa-ruble-sign"></i><h3>RUB</h3><p data-translate="rubText">ruský rubl</p><span class="money-rate">0,21 / 0,27 CZK</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOOGLE MAP + detail info - přesná lokace z URL -->
+  <section id="mapSection">
+    <div class="container">
+      <h2 class="section-title" data-translate="mapTitle">📍 Kde nás najdete</h2>
+      <div class="section-subhead" data-translate="mapSub">Nová louka 284/5, hned vedle lázeňské kolonády</div>
+      <div class="map-wrapper">
+        <div id="exchangeMap"></div>
+      </div>
+      <div class="contact-footer-card">
+        <div class="info-chip"><i class="fas fa-map-marker-alt"></i> <span data-translate="addressFull">Nová louka 284/5, 360 01 Karlovy Vary 1, Česko</span></div>
+        <div class="info-chip"><i class="fas fa-phone-alt"></i> <a href="tel:+420608307789" style="color:#ffb257; text-decoration:none;">+420 608 307 789</a></div>
+        <div class="info-chip"><i class="fab fa-facebook"></i> <a href="https://facebook.com" target="_blank" style="color:#ffb257;">facebook.com/smenarnakv</a></div>
+        <div class="info-chip"><i class="fas fa-clock"></i> <span data-translate="workingHours">Po–Ne: 10:00 – 18:00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2025 Smenarna Karlovy Vary — profesionální směna valut | <span data-translate="footerRights">Všechna práva vyhrazena</span></p>
+  </footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ---------- MULTILINGUAL DATA (dle map URL a reálných údajů) ----------
+  const trans = {
+    cs: {
+      heroBadge: "⭐ ověřená směnárna v centru",
+      heroTitle1: "Nejvýhodnější kurz",
+      heroTitle2: "v Karlových Varech",
+      heroDesc: "Směna valut bez skrytých poplatků. EUR, USD, GBP, RUB, CZK a dalších 20 měn. Rychle, bezpečně a přátelsky.",
+      heroBtn: "Navigovat →",
+      advTitle: "✨ Proč zvolit nás",
+      advSub: "Každá transakce je transparentní a okamžitá",
+      adv1Title: "Nejlepší kurzy",
+      adv1Desc: "Sledujeme mezibankovní trh a nabízíme férové kurzy bez skrytých marží.",
+      adv2Title: "100% legální",
+      adv2Desc: "Licencovaná směnárna pod dohledem ČNB, veškeré doklady na vyžádání.",
+      adv3Title: "Rychlost & pohodlí",
+      adv3Desc: "Transakce do 2 minut, žádné komplikace. Otevřeno denně 10–18h.",
+      servicesMain: "💼 Naše služby",
+      servicesSub: "Jednoduchá směna 20+ světových měn",
+      serv1: "Valuty & bankovky",
+      serv1Desc: "EUR, USD, GBP, CHF, PLN, HUF, RUB a další.",
+      serv1Rate: "kurz online dle aktuálního trhu",
+      serv2: "Zpětný výkup",
+      serv2Desc: "Vykupujeme zbylé zahraniční bankovky za férový kurz.",
+      serv3: "VIP směny pro firmy",
+      serv3Desc: "Individuální podmínky pro hotely, restaurace a průvodce.",
+      assortTitle: "📊 Kurzovní lístek",
+      assortSub: "Aktuální nabídka (příkladové kurzy)",
+      eurText: "Nákup / prodej",
+      usdText: "nejžádanější měna",
+      gbpText: "libra šterlinků",
+      rubText: "ruský rubl",
+      mapTitle: "📍 Kde nás najdete",
+      mapSub: "Nová louka 284/5, hned vedle lázeňské kolonády",
+      addressFull: "Nová louka 284/5, 360 01 Karlovy Vary 1, Česko",
+      workingHours: "Po–Ne: 10:00 – 18:00",
+      footerRights: "Všechna práva vyhrazena"
+    },
+    en: {
+      heroBadge: "⭐ verified currency exchange in city center",
+      heroTitle1: "Best exchange rate",
+      heroTitle2: "in Karlovy Vary",
+      heroDesc: "Transparent exchange without hidden fees. EUR, USD, GBP, RUB, CZK and 20+ currencies. Fast, secure and friendly.",
+      heroBtn: "Navigate →",
+      advTitle: "✨ Why choose us",
+      advSub: "Every transaction is transparent and instant",
+      adv1Title: "Best rates",
+      adv1Desc: "We track interbank market & offer fair rates with no hidden margins.",
+      adv2Title: "100% licensed",
+      adv2Desc: "Licensed exchange office supervised by Czech National Bank.",
+      adv3Title: "Speed & comfort",
+      adv3Desc: "Transaction within 2 minutes, open daily 10AM–6PM.",
+      servicesMain: "💼 Our services",
+      servicesSub: "Simple exchange of 20+ world currencies",
+      serv1: "Currencies & banknotes",
+      serv1Desc: "EUR, USD, GBP, CHF, PLN, HUF, RUB & more.",
+      serv1Rate: "live market rates",
+      serv2: "Buy-back service",
+      serv2Desc: "We buy back leftover foreign banknotes at fair rates.",
+      serv3: "VIP exchanges for businesses",
+      serv3Desc: "Tailored conditions for hotels, restaurants and guides.",
+      assortTitle: "📊 Exchange rates",
+      assortSub: "Current offer (example rates)",
+      eurText: "Buy / Sell",
+      usdText: "most traded",
+      gbpText: "Sterling pound",
+      rubText: "Russian ruble",
+      mapTitle: "📍 Find us here",
+      mapSub: "Nová louka 284/5, near spa colonnade",
+      addressFull: "Nová louka 284/5, 360 01 Karlovy Vary 1, Czech Republic",
+      workingHours: "Mon–Sun: 10:00 – 18:00",
+      footerRights: "All rights reserved"
+    },
+    de: {
+      heroBadge: "⭐ geprüfte Wechselstube im Zentrum",
+      heroTitle1: "Beste Wechselkurse",
+      heroTitle2: "in Karlsbad",
+      heroDesc: "Transparenter Geldwechsel ohne versteckte Gebühren. EUR, USD, GBP, RUB, CZK und 20 weitere Währungen.",
+      heroBtn: "Navigation →",
+      advTitle: "✨ Warum wir",
+      advSub: "Jede Transaktion ist transparent und sofort",
+      adv1Title: "Beste Kurse",
+      adv1Desc: "Wir beobachten den Interbankenmarkt und bieten faire Kurse ohne Aufschläge.",
+      adv2Title: "100% legal",
+      adv2Desc: "Lizenzierte Wechselstube unter Aufsicht der tschechischen Nationalbank.",
+      adv3Title: "Schnelligkeit & Komfort",
+      adv3Desc: "Transaktion in 2 Minuten, täglich 10–18 Uhr geöffnet.",
+      servicesMain: "💼 Unsere Dienstleistungen",
+      servicesSub: "Einfacher Umtausch von 20+ Währungen",
+      serv1: "Devisen & Banknoten",
+      serv1Desc: "EUR, USD, GBP, CHF, PLN, HUF, RUB und mehr.",
+      serv1Rate: "Live-Kurse",
+      serv2: "Rückkaufservice",
+      serv2Desc: "Wir kaufen Restbanknoten zu fairen Kursen zurück.",
+      serv3: "VIP Umtausch für Firmen",
+      serv3Desc: "Individuelle Konditionen für Hotels, Restaurants und Reiseführer.",
+      assortTitle: "📊 Devisenkurs",
+      assortSub: "Aktuelles Angebot (Beispielkurse)",
+      eurText: "Ankauf / Verkauf",
+      usdText: "meistgehandelt",
+      gbpText: "Pfund Sterling",
+      rubText: "Russischer Rubel",
+      mapTitle: "📍 Hier finden Sie uns",
+      mapSub: "Nová louka 284/5, nahe der Kolonnade",
+      addressFull: "Nová louka 284/5, 360 01 Karlovy Vary 1, Tschechien",
+      workingHours: "Mo–So: 10:00 – 18:00",
+      footerRights: "Alle Rechte vorbehalten"
+    },
+    ru: {
+      heroBadge: "⭐ проверенный обменник в центре",
+      heroTitle1: "Лучший курс",
+      heroTitle2: "в Карловых Варах",
+      heroDesc: "Прозрачный обмен валют без скрытых комиссий. EUR, USD, GBP, RUB, CZK и ещё 20 валют. Быстро, надёжно, дружелюбно.",
+      heroBtn: "Построить маршрут →",
+      advTitle: "✨ Почему выбирают нас",
+      advSub: "Каждая операция прозрачна и моментальна",
+      adv1Title: "Лучшие курсы",
+      adv1Desc: "Мы следим за межбанковским рынком и предлагаем честные курсы без скрытых наценок.",
+      adv2Title: "100% легально",
+      adv2Desc: "Лицензированный обменный пункт под надзором ЧНБ.",
+      adv3Title: "Скорость и комфорт",
+      adv3Desc: "Обмен до 2 минут, работаем ежедневно с 10 до 18.",
+      servicesMain: "💼 Наши услуги",
+      servicesSub: "Простой обмен 20+ валют мира",
+      serv1: "Наличные и банкноты",
+      serv1Desc: "EUR, USD, GBP, CHF, PLN, HUF, RUB и другие.",
+      serv1Rate: "курс по рынку",
+      serv2: "Обратный выкуп",
+      serv2Desc: "Выкупаем оставшуюся иностранную валюту по хорошему курсу.",
+      serv3: "VIP-обмен для бизнеса",
+      serv3Desc: "Индивидуальные условия для отелей, ресторанов и гидов.",
+      assortTitle: "📊 Курсы валют",
+      assortSub: "Актуальные предложения (примерные курсы)",
+      eurText: "Покупка / Продажа",
+      usdText: "самая популярная",
+      gbpText: "Фунт стерлингов",
+      rubText: "Российский рубль",
+      mapTitle: "📍 Где нас найти",
+      mapSub: "Nová louka 284/5, рядом с колоннадой",
+      addressFull: "Nová louka 284/5, 360 01 Karlovy Vary 1, Чехия",
+      workingHours: "Пн–Вс: 10:00 – 18:00",
+      footerRights: "Все права защищены"
+    }
+  };
+
+  let currentLang = 'cs';
+
+  function setLanguage(lang) {
+    if (!trans[lang]) return;
+    const dict = trans[lang];
+    document.querySelectorAll('[data-translate]').forEach(el => {
+      const key = el.getAttribute('data-translate');
+      if (dict[key]) el.innerText = dict[key];
+    });
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      if(btn.getAttribute('data-lang') === lang) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+    currentLang = lang;
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang')));
+  });
+
+  // ---- INTRO HIDE + MAP ----
+  window.addEventListener('load', () => {
+    const intro = document.getElementById('introSplash');
+    const mainEl = document.getElementById('mainSite');
+    setTimeout(() => {
+      intro.classList.add('hide');
+      mainEl.classList.add('visible');
+    }, 1900);
+
+    // Leaflet map (coordinates based on Nová louka 284/5, Karlovy Vary)
+    const map = L.map('exchangeMap').setView([50.2265, 12.8731], 17);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+      subdomains: 'abcd',
+      maxZoom: 19,
+    }).addTo(map);
+    const marker = L.marker([50.22647, 12.87285]).addTo(map);
+    marker.bindPopup('<b>Smenarna</b><br>Nova louka 284/5<br>☎ +420 608 307 789').openPopup();
+    setTimeout(() => map.invalidateSize(), 250);
+    window.addEventListener('resize', () => map.invalidateSize());
+  });
+</script>
+</body>
+</html>
